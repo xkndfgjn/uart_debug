@@ -40,7 +40,17 @@ typedef int BaseType_t;
 #define CMD_AUDIO_CONTROL       0x0002      // 音频控制主命令码
 
 #define SUBCMD_LED_SET_BRIGHTNESS   0x0001  // LED设置亮度子命令
+#define SUBCMD_LED_BLINK_CONTROL    0x0002  // LED闪烁控制子命令
 #define SUBCMD_AUDIO_PLAY_FILE      0x0001  // 音频播放文件子命令
+
+// LED闪烁方式定义
+#define LED_BLINK_MODE_NORMAL       0x01    // 普通闪烁
+#define LED_BLINK_MODE_FLOWING      0x02    // 流水灯效果
+
+// 音频格式定义
+#define AUDIO_FORMAT_MP3            0x01    // MP3格式
+#define AUDIO_FORMAT_WAV            0x02    // WAV格式
+#define AUDIO_FORMAT_OGG            0x03    // OGG格式
 
 // 协议结构体定义
 typedef struct {
@@ -90,6 +100,20 @@ typedef struct {
     uint16_t seq_counter;           // 序列号计数器
 } uart_framework_t;
 
+// LED闪烁控制协议结构体
+typedef struct {
+    uint16_t duration_ms;           // 打开LED时长，单位毫秒
+    uint16_t interval_ms;           // 打开LED间隔，单位毫秒
+    uint8_t blink_mode;             // LED闪烁方式 (LED_BLINK_MODE_*)
+} __attribute__((packed)) led_blink_control_t;
+
+// 音频播放控制协议结构体
+typedef struct {
+    uint8_t audio_format;           // 音频格式 (AUDIO_FORMAT_*)
+    uint8_t path_length;            // 音频路径长度
+    char audio_path[];              // 音频路径（变长字段）
+} __attribute__((packed)) audio_play_control_t;
+
 // 全局框架实例
 extern uart_framework_t g_uart_framework;
 
@@ -113,6 +137,8 @@ protocol_result_t audio_control_handler(const uart_protocol_t* packet);
 
 // 便利发送函数声明
 protocol_result_t uart_send_led_brightness(uint8_t brightness);
+protocol_result_t uart_send_led_blink_control(uint16_t duration_ms, uint16_t interval_ms, uint8_t blink_mode);
 protocol_result_t uart_send_audio_play(const char* file_path);
+protocol_result_t uart_send_audio_play_with_format(uint8_t audio_format, const char* file_path);
 
 #endif // UART_PROTOCOL_H

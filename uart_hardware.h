@@ -44,4 +44,10 @@ void uart_flush_rx_buffer(void);
  */
 void uart_wait_tx_complete(void);
 
+/**
+ * @brief 获取系统时间戳（毫秒）
+ * @return 系统时间戳
+ */
+uint32_t get_system_tick(void);
+
 #endif // UART_HARDWARE_H

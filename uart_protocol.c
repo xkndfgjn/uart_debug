@@ -242,6 +242,26 @@ protocol_result_t uart_send_led_brightness(uint8_t brightness)
 }
 
 /**
+ * @brief 发送LED闪烁控制命令
+ * @param duration_ms LED点亮时长（毫秒）
+ * @param interval_ms LED间隔时长（毫秒）
+ * @param blink_mode 闪烁模式
+ * @return 发送结果
+ */
+protocol_result_t uart_send_led_blink_control(uint16_t duration_ms, uint16_t interval_ms, uint8_t blink_mode)
+{
+    // 安全地构建协议数据，避免结构体对齐问题
+    uint8_t payload[5];
+    payload[0] = (duration_ms >> 8) & 0xFF;  // 大端序高字节
+    payload[1] = duration_ms & 0xFF;         // 大端序低字节
+    payload[2] = (interval_ms >> 8) & 0xFF;  // 大端序高字节
+    payload[3] = interval_ms & 0xFF;         // 大端序低字节
+    payload[4] = blink_mode;
+    
+    return uart_send_packet(CMD_LED_CONTROL, SUBCMD_LED_BLINK_CONTROL, payload, 5);
+}
+
+/**
  * @brief 发送音频播放命令
  * @param file_path 文件路径
  * @return 发送结果
@@ -259,4 +279,32 @@ protocol_result_t uart_send_audio_play(const char* file_path)
     
     return uart_send_packet(CMD_AUDIO_CONTROL, SUBCMD_AUDIO_PLAY_FILE, 
                            (const uint8_t*)file_path, path_len);
+}
+
+/**
+ * @brief 发送带格式的音频播放命令
+ * @param audio_format 音频格式
+ * @param file_path 文件路径
+ * @return 发送结果
+ */
+protocol_result_t uart_send_audio_play_with_format(uint8_t audio_format, const char* file_path)
+{
+    if (file_path == NULL) {
+        return PROTOCOL_ERROR_INVALID_LENGTH;
+    }
+    
+    uint16_t path_len = strlen(file_path);
+    uint16_t total_len = 2 + path_len; // format(1) + length(1) + path(path_len)
+    
+    if (total_len > MAX_PAYLOAD_SIZE || path_len > 255) {
+        return PROTOCOL_ERROR_INVALID_LENGTH;
+    }
+    
+    // 安全地构建协议数据，避免结构体对齐问题
+    uint8_t buffer[MAX_PAYLOAD_SIZE];
+    buffer[0] = audio_format;           // 音频格式
+    buffer[1] = (uint8_t)path_len;      // 路径长度
+    memcpy(&buffer[2], file_path, path_len); // 音频路径
+    
+    return uart_send_packet(CMD_AUDIO_CONTROL, SUBCMD_AUDIO_PLAY_FILE, buffer, total_len);
 }

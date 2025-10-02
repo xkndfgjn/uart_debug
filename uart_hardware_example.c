@@ -1,6 +1,7 @@
 #include "uart_hardware.h"
 #include "uart_protocol.h"
 #include <stdio.h>
+#include <time.h>
 
 // 如果没有FreeRTOS，提供模拟实现
 #ifndef USE_FREERTOS
@@ -209,4 +210,23 @@ void uart_simulate_receive(const uint8_t* data, uint16_t length)
     }
     
     printf("UART RX: Simulated receiving %d bytes\n", length);
+}
+
+/**
+ * @brief 获取系统时间戳示例实现
+ * @return 系统时间戳（毫秒）
+ */
+uint32_t get_system_tick(void)
+{
+#ifdef USE_FREERTOS
+    // 在FreeRTOS环境下使用xTaskGetTickCount
+    return xTaskGetTickCount() * portTICK_PERIOD_MS;
+#else
+    // 在非FreeRTOS环境下使用标准C库
+    static uint32_t start_time = 0;
+    if (start_time == 0) {
+        start_time = (uint32_t)time(NULL);
+    }
+    return ((uint32_t)time(NULL) - start_time) * 1000;
+#endif
 }
